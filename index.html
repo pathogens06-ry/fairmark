@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAIRMARK</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0a1628"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0a1628;--card:#14233b;--line:#263a59;--teal:#2dd4bf;--text:#f4f7fb;--muted:#9aabc4;--bad:#fb7185;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+.app{display:flex;min-height:100vh}
+aside{width:220px;flex:none;padding:20px 12px;border-right:1px solid var(--line)}
+.brand{font-weight:800;letter-spacing:2px;color:var(--teal);padding:0 10px}
+.brand small{display:block;color:var(--muted);letter-spacing:1px;font-size:10px;margin-bottom:16px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--muted);padding:10px;border-radius:8px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--card);color:var(--teal)}
+main{flex:1;padding:20px;max-width:920px;min-width:0}
+section{display:none}section.on{display:block}
+h1{font-size:22px;margin:0 0 12px}h2{font-size:16px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.grid .card{margin:0}.num{font-size:26px;font-weight:700;color:var(--teal)}
+label{display:block;color:var(--muted);font-size:13px;margin:8px 0 2px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit}
+textarea{min-height:80px;font-family:monospace;letter-spacing:2px;text-transform:uppercase}
+.btn{background:var(--teal);color:#062a27;border:0;border-radius:8px;padding:10px 14px;font:600 14px system-ui;cursor:pointer;margin:10px 8px 0 0}
+.btn.alt{background:none;color:var(--teal);border:1px solid var(--teal)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid var(--line);padding:7px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.Correct{color:var(--teal)}.Incorrect{color:var(--bad)}.Invalid,.Unscored{color:var(--warn)}.Unanswered,.muted{color:var(--muted)}
+.notice{border-left:3px solid var(--warn);padding:8px 12px;margin-bottom:14px;color:var(--muted)}
+@media(max-width:700px){.app{display:block}aside{width:auto;border:0;border-bottom:1px solid var(--line);padding:12px}nav{display:flex;overflow-x:auto}nav button{width:auto}main{padding:14px}}
+@media print{:root{--bg:#fff;--card:#fff;--line:#bbb;--teal:#05665c;--text:#000;--muted:#444;--bad:#a30022;--warn:#7a4f00}aside,.noprint{display:none!important}section{display:none!important}#report{display:block!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside><div class="brand">FAIRMARK<small>VERIFICATION PLATFORM</small></div><nav id="nav"></nav></aside>
+<main>
+<div class="notice">Independent prototype. Not affiliated with the Medical Education Commission. Not an official result.</div>
+
+<section id="dashboard"><h1>Dashboard</h1><div class="card" id="overview"></div><div class="grid" id="stats"></div><div class="card" id="status"></div>
+<button class="btn" id="mecee">Start my 200-question entry</button><button class="btn alt" data-demo>Load fictional demo</button><button class="btn alt" id="clear">Clear all data</button>
+<div class="card" style="margin-top:14px"><h2>Backup</h2><p class="muted">Your entries are saved only in this browser. A backup file contains your answers and notes, so keep it private.</p><button class="btn" id="backup">Save backup</button><label>Restore from a backup<input type="file" id="restore" accept=".json"></label></div></section>
+
+<section id="candidate"><h1>Candidate &amp; Exam</h1><div class="card">
+<label>Candidate reference (use a nickname, not your real ID, while testing)<input data-k="ref"></label>
+<label>Examination name<input data-k="exam"></label>
+<label>Examination date<input type="date" data-k="date"></label>
+<label>Set code<input data-k="set"></label></div>
+<div class="card"><h2>Marking rules</h2>
+<label>Number of questions (1–300)<input type="number" min="1" max="300" data-k="n"></label>
+<label>Marks per correct answer<input type="number" step="0.01" min="0" data-k="plus"></label>
+<label>Marks deducted per incorrect answer<input type="number" step="0.01" min="0" data-k="minus"></label>
+<label>Source of these rules<input data-k="ruleSrc"></label></div></section>
+
+<section id="responses"><h1>Responses &amp; Answer Key</h1>
+<p class="muted">One character per question, in order: A B C D. Use - for blank. A ? means not entered yet. In responses, use * for a double or unreadable mark. In the key, use * for a cancelled or unclear question. Spaces and new lines are ignored.</p>
+<div class="card"><h2>Tap to enter</h2>
+<label>Filling in<select id="which"><option value="resp">My responses</option><option value="key">Answer key</option></select></label>
+<label>Questions<select id="block"></select></label><div id="pad"></div>
+<p class="muted">Tap a choice again to remove it. - means blank, * means double or unclear.</p></div>
+<div class="card"><h2>Candidate responses</h2><textarea data-k="resp"></textarea><div class="muted" id="respCount"></div></div>
+<div class="card"><h2>Answer key</h2><textarea data-k="key"></textarea><div class="muted" id="keyCount"></div></div></section>
+
+<section id="evidence"><h1>Evidence Centre</h1><div id="evCards"></div>
+<p class="muted">A file hash (SHA-256) shows whether a file changed after it was recorded. It does not prove the file is authentic or that the scan was accurate. Files are read on this device only and are not uploaded or saved.</p></section>
+
+<section id="omr"><h1>My OMR Check</h1><div class="card">
+<label>Date you checked<input type="date" data-o="date"></label>
+<label>What did you find?<select data-o="found"><option>Not recorded</option><option>Matched</option><option>Something differed</option><option>Not sure</option></select></label>
+<label>Your set code, unclear bubbles, question numbers, totals<textarea data-o="notes" style="text-transform:none;letter-spacing:0;font-family:inherit"></textarea></label>
+<p class="muted">This is your own account of the check. It is recorded as candidate-entered, not as official evidence.</p></div></section>
+
+<section id="analysis"><h1>Score Analysis</h1><div class="card scroll" id="qtable"></div></section>
+
+<section id="report"><h1>Verification Report</h1><div id="rep"></div><button class="btn noprint" onclick="print()">Print / Save as PDF</button></section>
+</main></div>
+
+<script>
+// ---------- Engine ----------
+const clean=s=>String(s||'').toUpperCase().replace(/\s/g,'');
+function verify(resp,key,n,plus,minus){
+  const r=clean(resp),k=clean(key),rows=[],c={Correct:0,Incorrect:0,Unanswered:0,Invalid:0,Unscored:0};
+  for(let i=0;i<n;i++){
+    const a=r[i]||'?',b=k[i]||'?';
+    let s;
+    if(!/^[ABCD]$/.test(b)||a==='?') s='Unscored';   // missing data is never guessed
+    else if(a==='-') s='Unanswered';
+    else if(!/^[ABCD]$/.test(a)) s='Invalid';
+    else s=a===b?'Correct':'Incorrect';
+    c[s]++;rows.push({q:i+1,a,b,s});
+  }
+  const score=Math.round((c.Correct*plus-c.Incorrect*minus)*100)/100;
+  const issues=[];
+  if(r.length!==n) issues.push(`Responses contain ${r.length} characters; ${n} expected.`);
+  if(k.length!==n) issues.push(`Answer key contains ${k.length} characters; ${n} expected.`);
+  if(c.Invalid) issues.push(`${c.Invalid} invalid or unclear response(s) scored 0 and need manual review.`);
+  if(c.Unscored) issues.push(`${c.Unscored} question(s) not scored because data is missing or the key is unclear.`);
+  return {rows,c,score,max:Math.round(n*plus*100)/100,issues};
+}
+function sha256(bytes){
+  const primes=[];for(let i=2;primes.length<64;i++)if(primes.every(p=>i%p))primes.push(i);
+  const frac=x=>((x-Math.floor(x))*4294967296)|0;
+  const K=primes.map(p=>frac(Math.cbrt(p))),H=primes.slice(0,8).map(p=>frac(Math.sqrt(p)));
+  const len=bytes.length,total=((len+72)>>6)<<6,m=new Uint8Array(total),v=new DataView(m.buffer);
+  m.set(bytes);m[len]=128;v.setUint32(total-8,Math.floor(len/536870912));v.setUint32(total-4,(len*8)>>>0);
+  const w=new Int32Array(64),rot=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let o=0;o<total;o+=64){
+    for(let i=0;i<64;i++){
+      if(i<16)w[i]=v.getInt32(o+i*4);
+      else{const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rot(x,7)^rot(x,18)^(x>>>3))+w[i-7]+(rot(y,17)^rot(y,19)^(y>>>10)))|0}
+    }
+    let [a,b,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){
+      const t1=(h+(rot(e,6)^rot(e,11)^rot(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0;
+      const t2=((rot(a,2)^rot(a,13)^rot(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    [a,b,c,d,e,f,g,h].forEach((x,i)=>H[i]=(H[i]+x)|0);
+  }
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+}
+
+// ---------- App ----------
+const TYPES=['Not specified','Official source','Candidate-provided','Candidate-entered','Synthetic demo'];
+const src=()=>({name:'',type:'Not specified',obtained:'',method:'Typed by hand',corrected:'No',file:'',hash:''});
+const blank=()=>({ref:'',exam:'',date:'',set:'',n:200,plus:1,minus:.25,ruleSrc:'',resp:'',key:'',ev:{resp:src(),key:src()},omr:{date:'',found:'Not recorded',notes:''}});
+function demo(){
+  const d=blank();
+  Object.assign(d,{n:10,ref:'DEMO-001',exam:'Fictional Demo Examination',date:'2026-01-01',set:'DEMO-A',ruleSrc:'Illustrative demo rule',resp:'ABADCCBDAB',key:'ABDDACBAAB'});
+  for(const s of Object.values(d.ev))Object.assign(s,{name:'Fictional dataset',type:'Synthetic demo',method:'Built-in demo'});
+  return d;
+}
+let S=demo();
+try{const x=JSON.parse(localStorage.getItem('fairmarkV1'));if(x&&x.ev)S=Object.assign(blank(),x)}catch(e){}
+const save=()=>{try{localStorage.setItem('fairmarkV1',JSON.stringify(S))}catch(e){}};
+const $=q=>document.querySelector(q),$$=q=>document.querySelectorAll(q);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const table=(rows)=>'<table>'+rows.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b||'Not recorded')}</td></tr>`).join('')+'</table>';
+
+const pages=[['dashboard','Dashboard'],['candidate','Candidate & Exam'],['responses','Responses & Key'],['evidence','Evidence Centre'],['omr','OMR Check'],['analysis','Score Analysis'],['report','Report']];
+$('#nav').innerHTML=pages.map(p=>`<button data-page="${p[0]}">${esc(p[1])}</button>`).join('');
+function show(id){$$('section').forEach(s=>s.classList.toggle('on',s.id===id));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===id))}
+$('#nav').onclick=e=>{if(e.target.dataset.page)show(e.target.dataset.page)};
+
+function result(){
+  const n=Math.min(300,Math.max(1,parseInt(S.n)||1));
+  return Object.assign(verify(S.resp,S.key,n,Math.max(0,+S.plus||0),Math.max(0,+S.minus||0)),{n});
+}
+function render(){
+  const R=result(),c=R.c,complete=!R.issues.length;
+  const state=complete?'Calculation complete':'Incomplete: review needed';
+  const stats=[['Correct',c.Correct],['Incorrect',c.Incorrect],['Unanswered',c.Unanswered],['Score',`${R.score} / ${R.max}`]];
+  const cards=stats.map(([a,b])=>`<div class="card"><div class="muted">${a}</div><div class="num">${b}</div></div>`).join('');
+  $('#overview').innerHTML=table([['Candidate',S.ref],['Examination',S.exam],['Date',S.date],['Set',S.set],['Status',state]]);
+  $('#stats').innerHTML=cards;
+  const official=Object.values(S.ev).every(e=>e.type==='Official source');
+  $('#status').innerHTML=`<h2>What is and isn't verified</h2>
+  <p class="Correct">Checked: arithmetic on the inputs as entered${complete?'':' (partial)'}.</p>
+  <p class="Unscored">Not checked: accuracy of the response record, authority of the key${official?' (source type is self-declared)':''}, and match with any official result.</p>`
+  +R.issues.map(i=>`<p class="Invalid">⚠ ${esc(i)}</p>`).join('');
+  $('#respCount').textContent=`${clean(S.resp).replace(/\?/g,'').length} of ${R.n} entered`;
+  $('#keyCount').textContent=`${clean(S.key).replace(/\?/g,'').length} of ${R.n} entered`;
+  const qt=`<table><tr><th>Q</th><th>Candidate</th><th>Key</th><th>Result</th></tr>${R.rows.map(r=>`<tr><td>${r.q}</td><td>${esc(r.a)}</td><td>${esc(r.b)}</td><td class="${r.s}">${r.s}</td></tr>`).join('')}</table>`;
+  $('#qtable').innerHTML=qt;
+  const evRows=(label,e)=>`<div class="card scroll"><h2>${label}</h2>`+table([['Source name',e.name],['Source type',e.type],['Date obtained',e.obtained],['Extraction method',e.method],['Manually corrected',e.corrected],['File',e.file],['SHA-256',e.hash]])+'</div>';
+  // Report ID is a fingerprint of everything that determines the report.
+  const id='FM-'+sha256(new TextEncoder().encode(JSON.stringify(S))).slice(0,12).toUpperCase();
+  $('#rep').innerHTML=`<div class="card scroll">`+table([['Report ID',id],['Generated',new Date().toLocaleString()],['Candidate',S.ref],['Examination',S.exam],['Date',S.date],['Set',S.set],['Marking rule',`+${S.plus} correct, -${S.minus} incorrect, 0 unanswered`],['Rule source',S.ruleSrc],['Questions',R.n],['Correct',c.Correct],['Incorrect',c.Incorrect],['Unanswered',c.Unanswered],['Invalid',c.Invalid],['Not scored',c.Unscored],['Reconstructed score',`${R.score} / ${R.max}`],['Status',state]])+`</div>`
+  +`<div class="card scroll"><h2>OMR check (candidate's own account)</h2>`+table([['Date checked',S.omr.date],['Finding',S.omr.found],['Notes',S.omr.notes]])+'</div>'
+  +evRows('Response evidence',S.ev.resp)+evRows('Answer-key evidence',S.ev.key)
+  +`<div class="card"><h2>Limitations</h2>${R.issues.map(i=>`<p>${esc(i)}</p>`).join('')}<p>Source types and names are declared by the user and have not been independently confirmed. File contents are not compared with the typed answers.</p><p><b>Independent reconstruction based on the evidence listed in this report. This is not an official examination result.</b></p></div>`
+  +`<div class="card scroll"><h2>Question-wise comparison</h2>${qt}</div>`;
+}
+function evForm(){
+  const opts=(list,v)=>list.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('');
+  $('#evCards').innerHTML=[['resp','Response record'],['key','Answer key']].map(([w,t])=>{const e=S.ev[w];return `<div class="card" data-w="${w}"><h2>${t}</h2>
+  <label>Source name (and version or link)<input data-e="name" value="${esc(e.name)}"></label>
+  <label>Source type<select data-e="type">${opts(TYPES,e.type)}</select></label>
+  <label>Date obtained<input type="date" data-e="obtained" value="${esc(e.obtained)}"></label>
+  <label>Extraction method<select data-e="method">${opts(['Typed by hand','Copied from a document','Built-in demo'],e.method)}</select></label>
+  <label>Manually corrected?<select data-e="corrected">${opts(['No','Yes'],e.corrected)}</select></label>
+  <label>Evidence file (optional)<input type="file" data-file></label>
+  <p class="muted" style="overflow-wrap:anywhere">${e.hash?esc(e.file)+'<br>SHA-256: '+esc(e.hash):'No file hashed yet.'}</p></div>`}).join('');
+}
+function undemo(k){if(S.ev[k].type==='Synthetic demo'){S.ev[k]=Object.assign(src(),{type:'Candidate-entered'});evForm()}}
+function pad(){
+  const n=result().n,sel=$('#block'),cur=Math.min(+sel.value||0,Math.floor((n-1)/20)*20);
+  sel.innerHTML='';for(let i=0;i<n;i+=20)sel.add(new Option(`${i+1}–${Math.min(i+20,n)}`,i));sel.value=cur;
+  const s=clean(S[$('#which').value]);
+  let out='';for(let i=cur;i<Math.min(cur+20,n);i++)out+=`<div style="display:flex;gap:4px;align-items:center;margin:4px 0"><b style="width:34px">${i+1}</b>`+[...'ABCD-*'].map(x=>`<button type="button" data-q="${i}" data-v="${x}" aria-pressed="${s[i]===x}" style="flex:1;min-width:0;padding:9px 0;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:${s[i]===x?'var(--teal)':'var(--bg)'};color:${s[i]===x?'#062a27':'var(--text)'}">${x}</button>`).join('')+'</div>';
+  $('#pad').innerHTML=out;
+}
+function fill(){$$('[data-k]').forEach(el=>el.value=S[el.dataset.k]);$$('[data-o]').forEach(el=>el.value=S.omr[el.dataset.o]);evForm();render();pad()}
+$('#which').onchange=$('#block').onchange=pad;
+$('#pad').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;
+  const k=$('#which').value,i=+b.dataset.q,a=clean(S[k]).padEnd(i+1,'?').split('');
+  a[i]=a[i]===b.dataset.v?'?':b.dataset.v;S[k]=a.join('');
+  $(`[data-k="${k}"]`).value=S[k];undemo(k);save();render();pad()};
+$('#mecee').onclick=()=>{if(confirm('Start a new empty 200-question entry? Current data will be replaced.')){S=blank();S.exam='MECEE-BL 2027';S.ruleSrc='+1 / -0.25 as reported; confirm with MEC notice';save();fill();show('responses')}};
+document.addEventListener('input',ev=>{
+  const t=ev.target,w=t.closest('[data-w]')?.dataset.w;
+  if(t.dataset.o){S.omr[t.dataset.o]=t.value}
+  else if(t.dataset.k){
+    const k=t.dataset.k;S[k]=t.value;
+    // Edited demo answers are no longer the demo dataset.
+    if((k==='resp'||k==='key')&&S.ev[k].type==='Synthetic demo'){S.ev[k]=Object.assign(src(),{type:'Candidate-entered'});evForm()}
+    pad();
+  }else if(t.dataset.e)S.ev[w][t.dataset.e]=t.value;
+  else return;
+  save();render();
+});
+document.addEventListener('change',async ev=>{
+  const t=ev.target;if(!t.matches('[data-file]')||!t.files[0])return;
+  const w=t.closest('[data-w]').dataset.w,f=t.files[0];
+  if(f.size>20e6){alert('Please choose a file under 20 MB.');return}
+  const hash=sha256(new Uint8Array(await f.arrayBuffer()));
+  Object.assign(S.ev[w],{file:f.name,hash});save();evForm();render();
+});
+$('[data-demo]').onclick=()=>{if(confirm('Replace current data with the fictional demo?')){S=demo();save();fill()}};
+$('#clear').onclick=()=>{if(confirm('Delete all data saved by FAIRMARK in this browser?')){S=blank();try{localStorage.removeItem('fairmarkV1')}catch(e){}fill()}};
+$('#backup').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='fairmark-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('#restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{const x=JSON.parse(await f.text());if(!x.ev?.resp||!x.ev?.key||typeof x.resp!=='string'||typeof x.key!=='string')throw 0;
+    if(confirm('Replace current data with this backup?')){const d=blank();S=Object.assign(d,x,{omr:Object.assign(d.omr,x.omr)});save();fill()}
+  }catch(err){alert('That is not a FAIRMARK backup file.')}
+  e.target.value=''};
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');
+fill();show('dashboard');
+</script>
+</body>
+</html>
